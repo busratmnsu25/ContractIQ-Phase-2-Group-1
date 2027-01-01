@@ -1,0 +1,208 @@
+ContractIQ: Enterprise risk intelligence platform
+Company: Tech Consulting company
+
+Question
+  Cap on Liability: how much money could the business lose if a contractor messes up?
+
+Dataset
+  Contract Understanding Atticus Dataset (CUAD) v1, The Atticus Project, CC BY 4.0.
+  510 commercial contracts. The training target is the attorney label for Cap on Liability.
+  Paragraphs: 54,955. Positive paragraphs: 577 (1.05%).
+  Contracts with a cap: 275 of 510.
+  Train paragraphs: 42,786 across 408 contracts.
+  Test paragraphs: 12,169 across 102 contracts.
+  The split is by contract, so paragraphs from the same agreement stay on one side.
+
+Preprocessing
+  Contracts are split into paragraphs on blank lines, keeping offsets.
+  A paragraph is positive when it overlaps an attorney-labeled Cap on Liability span.
+  Text is lowercased. Redactions, dollar amounts, and percents are normalized to tokens.
+  Features are TF-IDF word and bigram weights. English stop words are kept because
+  negation in phrases such as 'shall not exceed' is part of the signal.
+
+Model selection
+  Grid search over logistic regression, linear SVM, complement Naive Bayes,
+  and linear SGD (log loss and hinge). Scoring metric: average precision (AUPR).
+  Cross-validation: 3-fold StratifiedGroupKFold grouped by contract.
+  Candidates evaluated: 29.
+  Selected model: LogisticRegression
+  Selected parameters: model=LogisticRegression, clf__C=10.0, tfidf__min_df=5, tfidf__ngram_range=(1, 2)
+  Cross-validated AUPR: 0.7977
+
+Best AUPR inside each model family (cross-validation)
+  LogisticRegression: 0.7977 (+/- 0.0136)
+  LinearSVC: 0.7917 (+/- 0.0112)
+  SGDClassifier (hinge): 0.7897 (+/- 0.0182)
+  SGDClassifier (log_loss): 0.7754 (+/- 0.0229)
+  ComplementNB: 0.6235 (+/- 0.0337)
+
+Held-out paragraph performance (finding the clause)
+  AUPR:      0.7870
+  ROC-AUC:   0.9703
+  Threshold: 0.7849 (chosen on training out-of-fold scores to maximize F1)
+  Precision: 0.7524
+  Recall:    0.6930
+  F1:        0.7215
+  Positive support: 114
+  Negative support: 12055
+  Confusion matrix [tn fp; fn tp]: [12029 26; 35 79]
+  Prevalence baseline AUPR: 0.0094
+  Keyword baseline AUPR (liability words x cap words): 0.3858
+
+Held-out contract performance (does this agreement contain a cap?)
+  AUPR:      0.9884
+  ROC-AUC:   0.9822
+  Threshold: 0.4049 (chosen on training out-of-fold scores to maximize F1)
+  Precision: 0.9455
+  Recall:    0.9455
+  F1:        0.9455
+  Positive support: 55
+  Negative support: 47
+  Confusion matrix [tn fp; fn tp]: [44 3; 3 52]
+  Prevalence baseline AUPR: 0.5392
+
+Terms that push a paragraph toward Cap on Liability
+  consequential: 9.5685
+  sole: 9.1387
+  damages: 8.9324
+  liability: 8.6179
+  loss: 8.4468
+  exceed: 8.2398
+  the services: 7.6360
+  sole remedy: 7.4510
+  and exclusive: 7.3905
+  liable: 7.3903
+  remedy: 7.2144
+  not exceed: 7.0236
+  loss of: 6.9778
+  warranty: 6.9612
+  be liable: 6.9580
+  exclusive remedy: 6.9409
+  downtime: 6.8772
+  punitive: 6.8683
+  liability of: 6.8666
+  iii and: 6.7761
+
+Risk-factor review on the held-out contracts
+  Perspective: a tech consulting company reading a contractor agreement.
+  A cap limits what the contractor must pay. Money above that ceiling is a
+  loss the business keeps if the contractor messes up.
+  Contracts reviewed: 102
+  No cap located: 49
+  Damages-type limit only: 33
+  High retained loss: 8
+  Fee-based cap: 6
+  Cap found, ceiling not quantified: 5
+  Dollar cap: 1
+
+Example reviews
+
+  Contract: NETGROCERINC_07_31_1998-EX-10.15-SPONSORSHIP AGREEMENT
+  Model score: 15.551
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: Yes
+  Risk level: High retained loss
+  Review: A Cap on Liability was found. If the contractor messes up, recovery from the contractor is limited to the fees paid under the contract. Any larger loss stays with the business. The clause also limits consequential, indirect, special, or lost-profit damages, so those losses are not recoverable even when they are below a dollar ceiling. Risk factor: high. A tech consulting engagement can lose more than the fees if delivery fails, and this cap leaves that excess, including lost profits, with the business. CUAD also annotates uncapped liability for at least one kind of breach. That can mean a confidentiality, IP, or similar mistake is not limited by the cap. Check which party carries that uncapped duty: if it is the contractor, the business may recover more; if it is the consulting company, the business itself can face an unlimited claim.
+  Flagged clause: EXCEPT UNDER SECTION 11(a), IN NO EVENT WILL EITHER PARTY BE LIABLE TO THE OTHER FOR ANY SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES, WHETHER BASED ON BREACH OF CONTRACT, TORT (INCLUDING NEGLIGENCE) OR OTHERWISE, WHETHER OR NOT THAT PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. THE LIABILITY OF EXCITE FOR DAMAGES OR ALLEGED DAMAGES HEREUNDER, WHETHER IN CONTRACT, TORT OR ANY OTHER LEGAL THEORY, IS LIMITED TO, AND WILL NOT EXCEED, THE TOTAL AMOUNTS PREVIOUSLY PAID OR TO BE PAID BY NE
+
+  Contract: VISIUMTECHNOLOGIES,INC_10_20_2004-EX-10.20-DISTRIBUTOR AGREEMENT
+  Model score: 12.286
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: High retained loss
+  Review: A Cap on Liability was found. If the contractor messes up, recovery from the contractor is limited to the fees paid under the contract. Any larger loss stays with the business. The clause also limits consequential, indirect, special, or lost-profit damages, so those losses are not recoverable even when they are below a dollar ceiling. Risk factor: high. A tech consulting engagement can lose more than the fees if delivery fails, and this cap leaves that excess, including lost profits, with the business.
+  Flagged clause: 11.2. The warranty and remedies set forth in Exhibit B are exclusive and in lieu of any other warranties or remedies, express or implied, including the implied warranties of merchantability and fitness for intended or particular purpose. The liability of WLI to Power2Ship for any claim whatsoever related to the Products or the Licensed Programs or this Agreement, including any cause of action in contract, tort, or strict liability, shall not exceed the total amount payable under this Agreement b
+
+  Contract: MRSFIELDSORIGINALCOOKIESINC_01_29_1998-EX-10-FRANCHISE AGREEMENT
+  Model score: 5.706
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: Dollar cap
+  Review: A Cap on Liability was found. If the contractor messes up, recovery from the contractor is limited to a stated amount of $5,000.00. Any larger loss stays with the business. The clause also limits consequential, indirect, special, or lost-profit damages, so those losses are not recoverable even when they are below a dollar ceiling. The cap has carve-outs for gross negligence. A contractor mistake in one of those categories may sit outside the cap, which changes how much the business can recover.
+  Flagged clause: Pretzel Time shall not be liable to Franchisee, the contractor, or any other person, and Franchisee waives all claims for liability or damages of any type whatsoever (whether direct, indirect, incidental, consequential, or exemplary), on account of the rendition of any services by Pretzel Time in accordance with this Section, except to the extent caused by the gross negligence or intentional misconduct of Pretzel Time, and then any such liability or damages shall be limited to five thousand doll
+
+  Contract: BNLFINANCIALCORP_03_30_2007-EX-10.8-OUTSOURCING AGREEMENT
+  Model score: 10.776
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: Yes
+  Risk level: Fee-based cap
+  Review: A Cap on Liability was found. If the contractor messes up, recovery from the contractor is limited to the fees paid under the contract. Any larger loss stays with the business. The clause also limits consequential, indirect, special, or lost-profit damages, so those losses are not recoverable even when they are below a dollar ceiling. The cap has carve-outs for intellectual property. A contractor mistake in one of those categories may sit outside the cap, which changes how much the business can recover. CUAD also annotates uncapped liability for at least one kind of breach. That can mean a confidentiality, IP, or similar mistake is not limited by the cap. Check which party carries that uncapped duty: if it is the contractor, the business may recover more; if it is the consulting company, the business itself can face an unlimited claim.
+  Flagged clause: B. VIP is not a party to or otherwise subject to any note, debenture, shareholder agreement or other contractual arrangement, Order, Judgment Decree or Adjudication which prohibits any act or conduct of VIP contemplated by this Agreement or which would cause VIP to be in violation of or default respect thereto; C. VIP owns all necessary rights and interests in and to the VIP System and related programs to fulfill its obligations under this Agreement. The VIP System does not infringe on any Unite
+
+  Contract: PhotronicsInc_20171219_10-QA_EX-10.28_10982650_EX-10.28_Outsourcing Agreement
+  Model score: 10.017
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: Yes
+  Risk level: Fee-based cap
+  Review: A Cap on Liability was found. If the contractor messes up, recovery from the contractor is limited to the fees paid under the contract. Any larger loss stays with the business. The clause also limits consequential, indirect, special, or lost-profit damages, so those losses are not recoverable even when they are below a dollar ceiling. The cap has carve-outs for confidentiality. A contractor mistake in one of those categories may sit outside the cap, which changes how much the business can recover. CUAD also annotates uncapped liability for at least one kind of breach. That can mean a confidentiality, IP, or similar mistake is not limited by the cap. Check which party carries that uncapped duty: if it is the contractor, the business may recover more; if it is the consulting company, the business itself can face an unlimited claim.
+  Flagged clause: 9.1 Limited Liability EXCEPT FOR LIABILITY ARISING FROM BREACHES OF A PARTY'S CONFIDENTIALITY OBLIGATIONS CONTAINED IN THE NON-DISCLOSURE CLAUSE IN SECTION 12.17 OF THE CHINA JV OPERATING AGREEMENT, BREACHES OF LICENSE GRANTS CONTAINED HEREIN, AND EXCEPT FOR AMOUNTS PAYABLE TO THIRD PARTIES TO FULFILL INDEMNITY OBLIGATIONS DESCRIBED IN ARTICLE 8, (A) IN NO EVENT SHALL ANY PARTY HAVE ANY LIABILITY TO THE OTHERS, OR TO ANY PARTY CLAIMING THROUGH OR UNDER THE OTHER, FOR ANY LOST PROFITS, ANY INDIRE
+
+  Contract: FuelcellEnergyInc_20191106_8-K_EX-10.1_11868007_EX-10.1_Development Agreement
+  Model score: 13.756
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: Yes
+  Risk level: Damages-type limit only
+  Review: Cap language was found, but it does not state a dollar or fee ceiling. It limits consequential, indirect, or lost-profit damages. Direct damage from a contractor mistake may still be open-ended, while lost client revenue is not recoverable. Carve-outs apply to confidentiality, gross negligence, willful misconduct. Risk factor: the money at stake is not a fixed number. The business can still face a large direct loss, and it cannot count on recovering indirect losses from the contractor. CUAD also annotates uncapped liability for at least one kind of breach. That can mean a confidentiality, IP, or similar mistake is not limited by the cap. Check which party carries that uncapped duty: if it is the contractor, the business may recover more; if it is the consulting company, the business itself can face an unlimited claim.
+  Flagged clause: 11.03 Indirect or Enhanced Damages. In no event will either Party be liable to the other Party under this Agreement for any consequential, indirect, special, incidental, punitive or exemplary loss or damage, including, without limitation, business interruption, cost of capital, loss of anticipated revenues and profits, loss of goodwill or increased operating costs, whether arising from contract, warranty, tort, strict liability or otherwise regardless of whether the possibility of such losses or
+
+  Contract: IdeanomicsInc_20160330_10-K_EX-10.26_9512211_EX-10.26_Content License Agreement
+  Model score: 13.728
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: Yes
+  Risk level: Damages-type limit only
+  Review: Cap language was found, but it does not state a dollar or fee ceiling. It limits consequential, indirect, or lost-profit damages. Direct damage from a contractor mistake may still be open-ended, while lost client revenue is not recoverable. Risk factor: the money at stake is not a fixed number. The business can still face a large direct loss, and it cannot count on recovering indirect losses from the contractor. CUAD also annotates uncapped liability for at least one kind of breach. That can mean a confidentiality, IP, or similar mistake is not limited by the cap. Check which party carries that uncapped duty: if it is the contractor, the business may recover more; if it is the consulting company, the business itself can face an unlimited claim.
+  Flagged clause: EXCEPT FOR THE ABOVE INDEMNIFICATION OBLIGATIONS AND FOR BREACHES OF SECTION 14, NEITHER PARTY SHALL BE LIABLE TO THE OTHER FOR ANY INCIDENTAL, CONSEQUENTIAL, SPECIAL OR PUNITIVE DAMAGES ARISING OUT OF THIS AGREEMENT (INCLUDING, BUT NOT LIMITED TO, LOSS OF PROFITS), WHETHER IN AN ACTION OR ARISING OUT OF BREACH OF CONTRACT, TORT OR ANY OTHER CAUSE OF ACTION EVEN IF SUCH PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+  Contract: Monsanto Company - SECOND A_R EXCLUSIVE AGENCY AND MARKETING AGREEMENT 
+  Model score: 3.218
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: Cap found, ceiling not quantified
+  Review: A Cap on Liability clause was found, but the text does not state a readable dollar amount, fee multiple, or damages waiver. Counsel needs to read the flagged clause before the contractor starts, because the ceiling on what the business can recover is not quantified.
+  Flagged clause: (f) Exclusive Remedy. The payment of a Termination Fee to the Agent under Section 10.4(c) shall be deemed to constitute the exclusive remedy for any damages resulting out of the termination of this Agreement by Monsanto or the successor to the Roundup Business pursuant
+
+  Contract: VerizonAbsLlc_20200123_8-K_EX-10.4_11952335_EX-10.4_Service Agreement
+  Model score: 1.349
+  Predicted cap: yes
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: Cap found, ceiling not quantified
+  Review: A Cap on Liability clause was found, but the text does not state a readable dollar amount, fee multiple, or damages waiver. Counsel needs to read the flagged clause before the contractor starts, because the ceiling on what the business can recover is not quantified.
+  Flagged clause: (a) Liability for Specific Obligations. The Depositor will be liable under this Agreement only for its specific obligations under this Agreement. All other liability is expressly waived and released as a condition of, and consideration for, the execution of this Agreement by the Depositor and the issuance of the Notes. The Depositor will be liable for its willful misconduct, bad faith or gross negligence in performing its obligations under this Agreement.
+
+  Contract: NEXSTARFINANCEHOLDINGSINC_03_27_2002-EX-10.26-OUTSOURCING AGREEMENT
+  Model score: 0.692
+  Predicted cap: no
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: No cap located
+  Review: No Cap on Liability clause was identified. The contract does not state a maximum the contractor must pay if they mess up. The business can pursue the damages this contract still allows, but collection depends on the contractor's ability to pay, and any separate waiver of indirect damages would still block lost profits.
+  Closest paragraph: shall waive the defense that there is an adequate remedy at law. In addition, in the event of a material breach by Nexstar of its obligations hereunder, WYZZ shall be entitled to terminate this Agreement and exercise its rights pursuant to Section 25(a) hereof (except that WYZZ may not assert consequential, special or punitive damages or any claim for lost profits).
+
+  Contract: ZEBRATECHNOLOGIESCORP_04_16_2014-EX-10.1-INTELLECTUAL PROPERTY AGREEMENT
+  Model score: 0.499
+  Predicted cap: no
+  Attorney cap label: Yes
+  Attorney uncapped-liability label: No
+  Risk level: No cap located
+  Review: No Cap on Liability clause was identified. The contract does not state a maximum the contractor must pay if they mess up. The business can pursue the damages this contract still allows, but collection depends on the contractor's ability to pay, and any separate waiver of indirect damages would still block lost profits.
+  Closest paragraph: Section 6.1 Remedies. The sole and exclusive remedy for any breach of this IP Agreement, including the representations and warranties and covenants herein, shall be as set forth in Article 8 of the Acquisition Agreement. The representations and warranties and covenants contained herein shall terminate in accordance with Section 8.4 of the Acquisition Agreement
+
+Artifacts
+  Model: C:\Users\busra\Downloads\BIGDATA_PROJECT\models\contractiq_cap_liability.joblib
+  Grid search: C:\Users\busra\Downloads\BIGDATA_PROJECT\reports\grid_search_results.csv
+  Contract risk review: C:\Users\busra\Downloads\BIGDATA_PROJECT\reports\contract_risk_review.csv
+  Paragraph PR curve: C:\Users\busra\Downloads\BIGDATA_PROJECT\reports\pr_curve_paragraph.png
+  Contract PR curve: C:\Users\busra\Downloads\BIGDATA_PROJECT\reports\pr_curve_contract.png
+
+This review is a contract-intelligence aid for a tech consulting company.
+It is not a legal opinion. A lawyer should confirm the party who carries
+the cap and any carve-outs before the business relies on the ceiling.
