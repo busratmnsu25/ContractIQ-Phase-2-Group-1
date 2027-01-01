@@ -1,14 +1,11 @@
-# ContractIQ Phase 2 — Group 1
+# ContractIQ Project
 
 CIS 641 project materials for ContractIQ, an enterprise contract-risk review workflow focused on **Cap on Liability** language in commercial contracts.
 
 ## Contents
 
-- `ContractIQ_Business_Requirements_Phase2.pdf` — Phase 2 business requirements
-- `Project Debrief_Phase 2 _ContractIQ_Gourp 1.pdf` — project debrief
 - `Architectural diagram(ContractIQ)_for Phase 1.png` — Phase 1 architecture
 - `Architechtutal diagram_Phase 2 _ContractIQ_Gourp 1.png` — Phase 2 architecture
-- `Screen Recording 2026-12-02 at 12.44.13 PM.mov` — demo recording (stored with Git LFS)
 - `BIGDATA_PROJECT/` — cap-on-liability modeling pipeline, CUAD data, trained model, and reports
 
 ## Run the model
